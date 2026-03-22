@@ -5,8 +5,9 @@ const ENABLE_REMOTE_SYNC = ["127.0.0.1", "localhost"].includes(window.location.h
 const PASS_VALUE = -1;
 const SHORTLIST_VALUE = 1;
 const MUST_STUDY_VALUE = 2;
-const SWIPE_HINT_THRESHOLD = 88;
-const SWIPE_COMMIT_THRESHOLD = 210;
+const SWIPE_LOCK_DISTANCE = 12;
+const SWIPE_MAX_ROTATION = 16;
+const SWIPE_FLICK_BOOST_MS = 140;
 const TOKEN_PATTERN = /[a-z][a-z0-9']+/g;
 const STOPWORDS = new Set([
   "a", "about", "above", "after", "again", "against", "all", "also", "am",
@@ -947,7 +948,13 @@ function onPointerDown(event) {
 
   state.drag = {
     startX: event.clientX,
-    startY: event.clientY
+    startY: event.clientY,
+    lastX: event.clientX,
+    lastY: event.clientY,
+    lastTime: event.timeStamp,
+    velocityX: 0,
+    velocityY: 0,
+    pointerType: event.pointerType || "mouse"
   };
 
   DOM.datasetCard.classList.add("is-dragging");
@@ -964,11 +971,25 @@ function onPointerMove(event) {
 
   const dx = event.clientX - state.drag.startX;
   const dy = event.clientY - state.drag.startY;
-  const rotation = dx * 0.04;
+  const thresholds = getSwipeThresholds();
+  const dt = Math.max(event.timeStamp - state.drag.lastTime, 1);
+  state.drag.velocityX = (event.clientX - state.drag.lastX) / dt;
+  state.drag.velocityY = (event.clientY - state.drag.lastY) / dt;
+  state.drag.lastX = event.clientX;
+  state.drag.lastY = event.clientY;
+  state.drag.lastTime = event.timeStamp;
 
-  DOM.datasetCard.style.transform = `translate(${dx}px, ${dy * 0.12}px) rotate(${rotation}deg)`;
-  DOM.datasetCard.classList.toggle("show-right", dx > SWIPE_HINT_THRESHOLD);
-  DOM.datasetCard.classList.toggle("show-left", dx < -SWIPE_HINT_THRESHOLD);
+  const distance = Math.hypot(dx, dy);
+  const isHorizontalIntent =
+    distance >= SWIPE_LOCK_DISTANCE && Math.abs(dx) >= Math.abs(dy) * 0.85;
+  const rotation = Math.max(
+    Math.min((dx / thresholds.cardWidth) * SWIPE_MAX_ROTATION, SWIPE_MAX_ROTATION),
+    -SWIPE_MAX_ROTATION
+  );
+
+  DOM.datasetCard.style.transform = `translate(${dx}px, ${dy}px) rotate(${rotation}deg)`;
+  DOM.datasetCard.classList.toggle("show-right", isHorizontalIntent && dx > thresholds.hint);
+  DOM.datasetCard.classList.toggle("show-left", isHorizontalIntent && dx < -thresholds.hint);
   DOM.datasetCard.classList.remove("show-super");
 }
 
@@ -978,15 +999,30 @@ function onPointerUp(event) {
   }
 
   const dx = event.clientX - state.drag.startX;
+  const dy = event.clientY - state.drag.startY;
+  const thresholds = getSwipeThresholds();
+  const isHorizontalIntent =
+    Math.hypot(dx, dy) >= SWIPE_LOCK_DISTANCE && Math.abs(dx) >= Math.abs(dy) * 0.8;
+  const projectedDx = dx + state.drag.velocityX * SWIPE_FLICK_BOOST_MS;
   cleanupPointer(event.pointerId);
 
-  if (dx > SWIPE_COMMIT_THRESHOLD) {
+  if (isHorizontalIntent && projectedDx > thresholds.commit) {
     handleSwipe(SHORTLIST_VALUE);
-  } else if (dx < -SWIPE_COMMIT_THRESHOLD) {
+  } else if (isHorizontalIntent && projectedDx < -thresholds.commit) {
     handleSwipe(PASS_VALUE);
   } else {
     resetCardTransform();
   }
+}
+
+function getSwipeThresholds() {
+  const cardWidth = DOM.datasetCard.getBoundingClientRect().width || 320;
+
+  return {
+    cardWidth,
+    hint: cardWidth * 0.16,
+    commit: cardWidth * 0.24
+  };
 }
 
 function cleanupPointer(pointerId) {
