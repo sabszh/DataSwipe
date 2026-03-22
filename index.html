@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DataSwipe for Data Is Plural</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="hero">
+        <div class="hero-copy-block">
+          <h1>Swipe your way to a shortlist.</h1>
+          <p class="hero-copy">
+            Swipe through the Data Is Plural archive like a card deck. After
+            enough likes and passes, DataSwipe narrows the field to ten datasets
+            you are most likely to enjoy.
+          </p>
+        </div>
+        <div class="hero-actions">
+          <button id="analyzeButton" class="ghost-button" disabled>
+            Analyze
+          </button>
+          <button id="picksButton" class="ghost-button" disabled>
+            Picks
+          </button>
+          <button id="resetButton" class="text-button">Reset</button>
+        </div>
+      </header>
+
+      <main class="app-grid">
+        <section class="deck-panel">
+          <div class="device-shell">
+            <div class="device-glow device-glow-a"></div>
+            <div class="device-glow device-glow-b"></div>
+
+            <div class="device-header">
+              <p class="device-label"></p>
+              <div class="device-progress">
+                <span id="deckProgress">0 / 12</span>
+              </div>
+            </div>
+
+            <div id="loadingState" class="loading-state">
+              <div class="spinner"></div>
+              <p>Loading the Data Is Plural archive and profiling 1,995 datasets...</p>
+            </div>
+
+            <div id="deckView" class="deck-view hidden">
+              <div class="stage-backdrop"></div>
+              <div class="stage-backdrop stage-backdrop-secondary"></div>
+
+              <article id="datasetCard" class="dataset-card" aria-live="polite">
+                <div class="swipe-stamp swipe-stamp-left">Pass</div>
+                <div class="swipe-stamp swipe-stamp-right">Yes</div>
+                <div class="swipe-stamp swipe-stamp-super">Must study</div>
+
+                <div class="card-scroll">
+                  <h2 id="cardHeadline"></h2>
+                  <p id="cardText" class="card-text"></p>
+
+                  <div class="card-section">
+                    <p class="section-label">Likely themes</p>
+                    <div id="cardCategories" class="chip-wrap"></div>
+                  </div>
+
+                  <div class="card-section compact-grid">
+                    <div>
+                      <p class="section-label">Key tags</p>
+                      <div id="cardKeywords" class="chip-wrap compact"></div>
+                    </div>
+                    <div>
+                      <p class="section-label">Links</p>
+                      <div id="cardLinks" class="link-list"></div>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <div class="control-stack">
+                <div class="control-row control-row-primary">
+                  <button id="passButton" class="action-button danger" aria-label="Pass dataset">
+                    <span class="button-icon" aria-hidden="true">✕</span>
+                    <span class="button-label">&larr; Pass</span>
+                  </button>
+                  <button id="undoButton" class="action-button neutral" aria-label="Undo last swipe">
+                    <span class="button-icon" aria-hidden="true">↺</span>
+                    <span class="button-label">Undo last swipe</span>
+                  </button>
+                </div>
+                <div class="control-row control-row-secondary">
+                  <button id="superButton" class="action-button accent" aria-label="Mark as must-study">
+                    <span class="button-icon" aria-hidden="true">★</span>
+                    <span class="button-label">Must-study ★</span>
+                  </button>
+                  <button id="likeButton" class="action-button success" aria-label="Shortlist dataset">
+                    <span class="button-icon" aria-hidden="true">♥</span>
+                    <span class="button-label">Yes, shortlist &rarr;</span>
+                  </button>
+                </div>
+              </div>
+
+              <p class="gesture-copy">
+                Swipe right to shortlist, left to pass, or use must-study for the
+                strongest signal. Your session is saved in this browser.
+              </p>
+            </div>
+
+            <section id="resultsView" class="results-view hidden">
+              <div class="results-header">
+                <div>
+                  <p class="eyebrow">Recommended Shortlist</p>
+                  <h2>Your top 10 datasets</h2>
+                </div>
+              </div>
+              <p id="resultsSummary" class="results-summary"></p>
+
+              <div class="analysis-topics">
+                <section class="topic-group">
+                  <p class="section-label">You swiped yes for</p>
+                  <div id="resultsPositiveTopics" class="chip-wrap compact"></div>
+                </section>
+                <section class="topic-group">
+                  <p class="section-label">You passed on</p>
+                  <div id="resultsNegativeTopics" class="chip-wrap compact"></div>
+                </section>
+              </div>
+
+              <div id="resultsList" class="results-list"></div>
+            </section>
+
+            <section id="picksView" class="results-view hidden">
+              <div class="results-header">
+                <div>
+                  <p class="eyebrow">Saved Picks</p>
+                  <h2>Your shortlisted datasets</h2>
+                </div>
+              </div>
+              <p id="picksSummary" class="results-summary"></p>
+              <div id="picksList" class="results-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <aside class="insight-panel">
+          <section class="panel-card session-card">
+            <p class="panel-label">Session</p>
+            <div class="progress-row">
+              <div>
+                <p class="progress-value" id="swipeCount">0</p>
+                <p class="progress-caption">swipes recorded</p>
+              </div>
+              <div>
+                <p class="progress-value" id="remainingCount">12</p>
+                <p id="analysisCaption" class="progress-caption">
+                  to unlock analysis
+                </p>
+              </div>
+            </div>
+            <div class="meter">
+              <div id="progressFill" class="meter-fill"></div>
+            </div>
+            <p class="hint">
+              Analyze is available after enough signal. You can keep swiping for
+              as long as you want.
+            </p>
+          </section>
+
+          <section class="panel-card">
+            <p class="panel-label">Taste Profile</p>
+            <p id="tasteSummary" class="taste-summary">
+              Start swiping to reveal the topics and dataset styles you lean
+              toward.
+            </p>
+            <div id="preferenceChips" class="chip-wrap"></div>
+          </section>
+
+          <section class="panel-card">
+            <p class="panel-label">Saved Locally</p>
+            <p class="small-copy">
+              Your progress is saved in this browser, so you can come back and
+              pick up where you left off.
+            </p>
+          </section>
+
+          <section class="panel-card">
+            <p class="panel-label">Source</p>
+            <p class="small-copy">
+              This app swipes through the <code>Data Is Plural</code> archive of
+              1,995 datasets contained in <code>data.txt</code>.
+            </p>
+          </section>
+        </aside>
+      </main>
+
+      <div
+        id="resetModal"
+        class="modal-backdrop hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="resetModalTitle"
+      >
+        <div class="modal-card">
+          <p class="panel-label">Reset Session</p>
+          <h2 id="resetModalTitle">Start over?</h2>
+          <p class="small-copy">
+            This clears your swipes, picks, and recommendations from this
+            browser.
+          </p>
+          <div class="modal-actions">
+            <button id="cancelResetButton" class="text-button">Cancel</button>
+            <button id="confirmResetButton" class="ghost-button modal-danger">
+              Reset
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
